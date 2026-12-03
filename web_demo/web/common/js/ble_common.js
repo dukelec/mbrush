@@ -5,7 +5,7 @@
  * Author: Duke Fong <d@d-l.io>
  */
 
-import { dat2hex, dat2str, val2hex, dat_append } from './utils/helper.js'
+import { sleep, dat2hex, dat2str, val2hex, dat_append } from './utils/helper.js'
 
 const R_itvl_min = 0x00a6;
 const R_mtu_cur = 0x0132;
@@ -58,6 +58,14 @@ function on_ble_notify(event) {
     csa.ble_rx_q.put(msg);
 }
 
+async function ble_open() {
+    csa.ble_ser = await csa.ble_dev.gatt.connect();
+    const service = await csa.ble_ser.getPrimaryService('b3340001-56ba-40b1-8ecb-8fe18dfffddd');
+    csa.ble_miso = await service.getCharacteristic('b3340003-56ba-40b1-8ecb-8fe18dfffddd');
+    await csa.ble_miso.startNotifications();
+    csa.ble_mosi = await service.getCharacteristic('b3340002-56ba-40b1-8ecb-8fe18dfffddd');
+}
+
 async function ble_connect() {
     if (!navigator.bluetooth || typeof(navigator.bluetooth.requestDevice) !== "function") {
         console.log('⚠️ Web BLE is not supported in the current browser\n' +
@@ -71,6 +79,22 @@ async function ble_connect() {
             acceptAllDevices: true, // filters: [{ namePrefix: 'hk24' }]
             optionalServices: ['b3340001-56ba-40b1-8ecb-8fe18dfffddd']
         });
+
+        document.getElementById('connect_btn').disabled = true;
+        // linux: the old link stays for ~2s after a disconnect or page reload, connecting fails until then
+        for (let i = 1; ; i++) {
+            try {
+                await ble_open();
+                break;
+            } catch (error) {
+                if (i > 3) {
+                    document.getElementById('connect_btn').disabled = false;
+                    throw error;
+                }
+                console.log(`Connection failed: ${error}, retry ${i}/3 ...`);
+                await sleep(1500);
+            }
+        }
 
         csa.ble_dev.addEventListener('gattserverdisconnected', () => {
             console.log('Device disconnected');
@@ -86,19 +110,8 @@ async function ble_connect() {
             document.getElementById('flash_info').innerText = '';
         }, { once: true });
 
-        csa.ble_ser = await csa.ble_dev.gatt.connect();
-        console.log('Connected to device');
-
-        const service = await csa.ble_ser.getPrimaryService('b3340001-56ba-40b1-8ecb-8fe18dfffddd');
-
-        csa.ble_miso = await service.getCharacteristic('b3340003-56ba-40b1-8ecb-8fe18dfffddd');
-        await csa.ble_miso.startNotifications();
         csa.ble_miso.addEventListener('characteristicvaluechanged', on_ble_notify);
-        console.log('Notify characteristic registered');
-
-        csa.ble_mosi = await service.getCharacteristic('b3340002-56ba-40b1-8ecb-8fe18dfffddd');
-        console.log('Write characteristic ready');
-        document.getElementById('connect_btn').disabled = true;
+        console.log('Connected to device');
         document.getElementById('disconnect_btn').disabled = false;
         document.getElementById('dev_info_btn').disabled = false;
         document.getElementById('write_dat_btn').disabled = false;

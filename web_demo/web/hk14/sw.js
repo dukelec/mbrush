@@ -6,14 +6,14 @@
 
 // update file list by gen_sw_list.py
 
-var cache_name = 'hk14-2.3';
+var cache_name = 'hk14-2.4';
 var cache_files = {
-    "/hk14/" : "39ca3b0a1404a49e9132ba8607d5d470f4f61a80326d3626ce8ff1f96ad208e2",
+    "/hk14/" : "efbb3e9d41faca1487ac56fd0fc518e94296c53af426adff6e5ee0175ed05c07",
     "/hk14/css/bulma-1.0.2.css" : "113149035b8b7543113ca93d6f8c75a7ff4a73a1c0877d5e50c710aa1fe5f404",
     "/hk14/css/fontawesome-7.0.1.all.min.css" : "f6c5904966ef29cecdbc1d8d87240ac0fd595532db6475143e0e220924c688d0",
     "/hk14/img/icon.png" : "f60de1de67d87f4984317c173e5f63dfa8d6b141e23f749f64154b94fdbb57a4",
     "/hk14/js/app.js" : "412278bd65c3dfc23f75caa7cf61495d95259f01f98cd06b5f8a9c7cdcde9fce",
-    "/hk14/js/ble_common.js" : "c47e7d7fc154ce4740dcff207f3e3c67967e8666f893f1a9b8d7f32d34be1f6f",
+    "/hk14/js/ble_common.js" : "742938f2047ba740430a44a1cd2a255210cf39f730c9f861f1acd3aeb111b553",
     "/hk14/js/flash_store.js" : "a0972ae0f81835e1b5944f0ddef6502843b903ad1870aeb0db4d9a5638c04d02",
     "/hk14/js/ota.js" : "60689bff504670208951affde8f23f3092df87b28fc6e2eed80f7a13f8227fb1",
     "/hk14/js/send_dpt.js" : "e02db86a96cc23fa0af44fdff6ec0cbe1f7fb5ecb01faeeea4bc06153f7187e0",
