@@ -34,9 +34,9 @@
             [ 0x00bc, 2, "H", 0, "const_period", "Non-zero: constant speed printing, period in µs" ],
             [ 0x00be, 1, "b", 0, "print_dir", "Set by the dpt file; 0: print when moving forward, 1: backward", [0, 1] ],
 
-            [ 0x0141, 1, "B", 1, "p_state", "bit[2:0] = 0: idle; bit7: temp error, 6: no ink (unused), 5: cartridge invalid, 4: no cartridge, 3: no data, 2: printing, 1: spitting, 0: warming" ],
+            [ 0x0141, 1, "B", 1, "p_state", "bit[2:0] = 0: idle; bit7: temp error (unused, see c_state), 6: no ink (unused), 5: cartridge invalid, 4: no cartridge, 3: no data, 2: printing, 1: spitting, 0: warming" ],
             [ 0x0142, 2, "H", 1, "enc_val", "Position encoder value, cleared by e_ctrl" ],
-            [ 0x0144, 4, "[B]", 1, "c_state", "One byte per cartridge, CMYK order; bit4: 0 temp low, 1 temp high; bit3: temp error, 2: no ink (unused), 1: invalid, 0: not detected" ],
+            [ 0x0144, 4, "[B]", 1, "c_state", "One byte per cartridge, CMYK order; bit7: powered and read (some models only, see c_ctrl); bit[4:3]: temp 0 normal, 1 too low, 2 too high, 3 bad calibration (firmware later than v5.0); bit2: no ink (unused), 1: invalid, 0: not detected" ],
             [ 0x0148, 16, "[f]", 0, "c_ink_count", "Ink usage record, CMYK order, unit: mL" ],
             [ 0x0158, 16, "[f]", 0, "c_temperature", "Printhead temperature, CMYK order" ],
             [ 0x0168, 4, "f", 0, "temperature", "Ambient temperature" ],
@@ -48,9 +48,9 @@
             [ 0x01ac, 1, "B", 1, "p_ctrl", "Write 0x01: warm, 0x02: spit, 0x04: print, 0x10: cancel job", [[0, 2], [4, 4], [16, 16], [128, 128]] ],
             [ 0x01ad, 1, "B", 1, "d_ctrl", "Write 0x01: clear unsubmitted data, 0x02: submit file, 0x10: clear all data", [[0, 2], [16, 16]] ],
             [ 0x01ae, 1, "B", 1, "e_ctrl", "Write 0x10: clear enc_val", [[0, 0], [16, 16]] ],
-            [ 0x01af, 1, "B", 1, "c_ctrl", "Write 0x08: calibrate cartridge temperature (unused)", [[0, 0], [8, 8]] ],
+            [ 0x01af, 1, "B", 1, "c_ctrl", "Write 0x01: cartridge power on and read again, 0x10: cancel the task and power off (0x01 and 0x10: some models only, firmware later than v5.0), 0x08: calibrate cartridge temperature (unused)", [[0, 1], [8, 8], [16, 16]] ],
 
-            [ 0x01f0, 16, "[I]", 1, "c_id", "Cartridge unique id" ],
+            [ 0x01f0, 16, "[I]", 1, "c_id", "Cartridge unique id, 0: not detected" ],
             [ 0x0240, 4, "I", 1, "psram_f_start", "Start address of the submitted file (8 MB ring buffer)" ],
             [ 0x0244, 4, "I", 1, "psram_f_end", "End address of the submitted file, equals start: no file" ],
             [ 0x0248, 4, "I", 1, "psram_w_offset", "End address of the file being written" ],
@@ -117,9 +117,9 @@
                     "enc_trig_b": "反向移动时开始打印的编码器位置",
                     "const_period": "非 0：匀速打印，周期单位 µs",
                     "print_dir": "由 dpt 文件设置；0：正向移动打印，1：反向移动打印",
-                    "p_state": "bit[2:0] 为 0：空闲；bit7：温度异常，6：缺墨（未使用），5：墨盒无效，4：未装墨盒，3：无数据，2：打印中，1：喷废墨中，0：预热中",
+                    "p_state": "bit[2:0] 为 0：空闲；bit7：温度异常（未使用，见 c_state），6：缺墨（未使用），5：墨盒无效，4：未装墨盒，3：无数据，2：打印中，1：喷废墨中，0：预热中",
                     "enc_val": "位置编码器值，可通过 e_ctrl 清零",
-                    "c_state": "每墨盒一字节，CMYK 顺序；bit4：0 温度过低，1 温度过高；bit3：温度异常，2：缺墨（未使用），1：墨盒无效，0：未检测到墨盒",
+                    "c_state": "每墨盒一字节，CMYK 顺序；bit7：已通电并读取完成（仅部分机型，见 c_ctrl）；bit[4:3]：温度 0 正常，1 过低，2 过高，3 标定数据异常（v5.0 之后的固件）；bit2：缺墨（未使用），1：墨盒无效，0：未检测到墨盒",
                     "c_ink_count": "墨量记录，CMYK 顺序，单位 mL",
                     "c_temperature": "喷头温度，CMYK 顺序",
                     "temperature": "环境温度",
@@ -131,8 +131,8 @@
                     "p_ctrl": "写 0x01：预热，0x02：喷废墨，0x04：打印，0x10：取消任务",
                     "d_ctrl": "写 0x01：清除未提交数据，0x02：提交文件，0x10：清除所有数据",
                     "e_ctrl": "写 0x10：清零 enc_val",
-                    "c_ctrl": "写 0x08：标定墨盒温度（未使用）",
-                    "c_id": "墨盒唯一编码",
+                    "c_ctrl": "写 0x01：墨盒通电并重新读取，0x10：取消任务并断电（0x01 和 0x10 仅部分机型支持，v5.0 之后的固件），0x08：标定墨盒温度（未使用）",
+                    "c_id": "墨盒唯一编码，0：未检测到",
                     "psram_f_start": "已提交文件的起始地址（8 MB 环形缓冲）",
                     "psram_f_end": "已提交文件的结束地址，与起始相等：无文件",
                     "psram_w_offset": "正在写入文件的结束地址",
@@ -162,6 +162,7 @@
 
     "plot": {
         "mask": "dbg_raw_msk",
+        "sample_rate": 1000, // x is loop_cnt, one count per ms
         "plots": [
             {
                 "cfg_reg": "dbg_raw",

@@ -196,7 +196,7 @@ Type-C 接口定义：
 <tr> <td>0x0141</td> <td>p_state</td>           <td>R</td>      <td>u8</td>     <td>0x18</td>
      <td>
         打印机状态（bit[2:0] 为 0 表示空闲）<br>
-         - bit7 置位表示存在墨盒温度异常<br>
+         - bit7 置位表示存在墨盒温度异常（未使用，见 c_state）<br>
          - bit6 置位表示存在墨盒缺墨（未使用）<br>
          - bit5 置位表示存在墨盒不合法<br>
          - bit4 置位表示存在墨盒未安装<br>
@@ -212,9 +212,14 @@ Type-C 接口定义：
 <tr> <td>0x0144</td> <td>c_state</td>           <td>R</td>      <td>u8[4]</td>  <td>0x01</td>
      <td>
         墨盒状态（多墨盒以 CMYK 顺序重复）<br>
-        - Bit[7:5]: (保留)<br>
-        - Bit4: 0 温度过低; 1 温度过高<br>
-        - Bit3: 置位表示温度异常<br>
+        - Bit7: 置位表示墨盒已通电，且 c_id 和温度标定数据已读取完成（仅部分机型，见 c_ctrl）；<br>
+          &nbsp; 断电后其余位保持断电前的状态<br>
+        - Bit[6:5]: (保留)<br>
+        - Bit[4:3]: 温度状态，非 0 时禁止加热（适用于 v5.0 之后的固件）<br>
+          &nbsp; 0: 正常<br>
+          &nbsp; 1: 温度过低（≤ -20 °C），或传感器故障<br>
+          &nbsp; 2: 温度过高（≥ 70 °C），或传感器故障<br>
+          &nbsp; 3: 温度标定数据异常<br>
         - Bit2: 置位表示墨水用尽（未使用）<br>
         - Bit1: 置位表示墨盒无效<br>
         - Bit0: 置位表示未检测到墨盒
@@ -224,7 +229,8 @@ Type-C 接口定义：
      <td>墨量记录，顺序 CMYK，单位 mL</td>
 </tr>
 <tr> <td>0x0158</td> <td>c_temperature</td>    <td>R</td>       <td>f32[4]</td> <td>--</td>
-     <td>喷头温度（多墨盒以 CMYK 顺序重复）</td>
+     <td>喷头温度（多墨盒以 CMYK 顺序重复），<br>
+        温度标定数据异常时为 -999（见 c_state）</td>
 </tr>
 <tr> <td>0x0168</td> <td>temperature</td>      <td>R</td>       <td>f32</td>    <td>--</td>
      <td>环境温度</td>
@@ -270,12 +276,16 @@ Type-C 接口定义：
 </tr>
 <tr> <td>0x01af</td> <td>c_ctrl</td>           <td>R/W</td>     <td>u8</td>     <td>0</td>
      <td>
-        墨盒控制<br>
-        0x08: 标定墨盒温度（未使用）
+        墨盒控制（0x10 和 0x01 仅部分机型支持，适用于 v5.0 之后的固件）<br>
+        0x10: 取消任务，并关闭墨盒电源和信号，更换墨盒前写入<br>
+        0x08: 标定墨盒温度（未使用）<br>
+        0x01: 墨盒通电，并重新读取 c_id 和温度标定数据，更换墨盒后写入，约 0.5 秒后 c_state bit7 置位；<br>
+        &nbsp; 已通电时先断电再重新读取，任务进行中写入无效<br>
+        支持的机型空闲 90 秒自动断电；断电后启动加热、喷废墨或打印时自动通电，启动时间相应增加约 0.5 秒
      </td>
 </tr>
 <tr> <td>0x01f0</td> <td>c_id</td>            <td>R</td>        <td>u32[4]</td> <td>--</td>
-     <td>墨盒唯一编码</td>
+     <td>墨盒唯一编码，未检测到墨盒时为 0</td>
 </tr>
 <tr> <td>0x023c</td> <td>dptz_rx</td>        <td>R</td>         <td>u32</td>    <td>0</td>
      <td>已传输文件长度</td>
@@ -451,12 +461,12 @@ prt_enc_pos 随打印机移动达到 0 点时，如果 prt_dat_pos 还是负数�
 
 ## CDBUS GUI 上位机
 
-拷贝 gui_configs 目录下的文件到 [CDBUS GUI](https://github.com/dukelec/cdbus_gui) 的 configs 目录下。
+拷贝 gui_configs 目录下的文件到 [CDBUS GUI](https://github.com/dukelec/cdbus_gui)（v4.5 及以上版本）的 configs 目录下。
 
 串口号填写相应串口号，譬如 `ttyACM0`、`COM4`，或者填写 `2E3C:5740` 等可以匹配上的子字符串，波特率按实际填写，默认 20000000 bps.  
 （[cdbridge](https://github.com/dukelec/cdbus_bridge) s1.2 开关需要切换到 ON 设定低速限速 2Mbps；通过 usb 口直连打印机时，波特率可以是任意值。）
 
-目标地址填 `00:00:10`，目标配置选择 `dprinter.json`，最左边名称随便填写。
+目标地址填 `00:00:10`，目标配置选择 `dprinter-v5.0.1.json5`，最左边名称随便填写。
 
 <img src="docs/img/gui0.avif" alt="Your browser may not support avif images!">
 

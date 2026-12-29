@@ -204,7 +204,7 @@ Parameter table (read/write via port #05; `F`: retained after power-off, `!`: ta
 <tr> <td>0x0141</td> <td>p_state</td>           <td>R</td>      <td>u8</td>     <td>0x18</td>
      <td>
         Printer status (bit[2:0] = 0: idle)<br>
-         - bit7 Cartridge temperature error<br>
+         - bit7 Cartridge temperature error (unused, see c_state)<br>
          - bit6 Cartridge ink empty (unused)<br>
          - bit5 Cartridge invalid<br>
          - bit4 Cartridge not installed<br>
@@ -220,9 +220,14 @@ Parameter table (read/write via port #05; `F`: retained after power-off, `!`: ta
 <tr> <td>0x0144</td> <td>c_state</td>           <td>R</td>      <td>u8[4]</td>  <td>0x01</td>
      <td>
         Cartridge status (for multi-cartridge, repeats in CMYK order)<br>
-        - Bit[7:5]: Reserved<br>
-        - Bit4: 0 = temperature too low; 1 = temperature too high<br>
-        - Bit3: Temperature error<br>
+        - Bit7: Cartridge is powered, c_id and the temperature calibration data have been read (some models only, see c_ctrl);<br>
+          &nbsp; the other bits keep their last state after power-off<br>
+        - Bit[6:5]: Reserved<br>
+        - Bit[4:3]: Temperature status, heating is disabled unless 0 (firmware later than v5.0)<br>
+          &nbsp; 0: Normal<br>
+          &nbsp; 1: Too low (≤ -20 °C), or sensor fault<br>
+          &nbsp; 2: Too high (≥ 70 °C), or sensor fault<br>
+          &nbsp; 3: Invalid temperature calibration data<br>
         - Bit2: Ink empty (unused)<br>
         - Bit1: Cartridge invalid<br>
         - Bit0: Cartridge not detected
@@ -232,7 +237,8 @@ Parameter table (read/write via port #05; `F`: retained after power-off, `!`: ta
      <td>Ink volume record, order: CMYK, unit: mL</td>
 </tr>
 <tr> <td>0x0158</td> <td>c_temperature</td>    <td>R</td>       <td>f32[4]</td> <td>--</td>
-     <td>Printhead temperature (for multi-cartridge, repeats in CMYK order)</td>
+     <td>Printhead temperature (for multi-cartridge, repeats in CMYK order),<br>
+        -999 if the temperature calibration data is invalid (see c_state)</td>
 </tr>
 <tr> <td>0x0168</td> <td>temperature</td>      <td>R</td>       <td>f32</td>    <td>--</td>
      <td>Ambient temperature</td>
@@ -278,12 +284,16 @@ Parameter table (read/write via port #05; `F`: retained after power-off, `!`: ta
 </tr>
 <tr> <td>0x01af</td> <td>c_ctrl</td>           <td>R/W</td>     <td>u8</td>     <td>0</td>
      <td>
-        Cartridge control<br>
-        0x08: Calibrate cartridge temperature (unused)
+        Cartridge control (0x10 and 0x01: some models only, firmware later than v5.0)<br>
+        0x10: Cancel the task, and turn off the cartridge power and signals; write before replacing the cartridge<br>
+        0x08: Calibrate cartridge temperature (unused)<br>
+        0x01: Power on the cartridge, and read c_id and the temperature calibration data again; write after replacing<br>
+        &nbsp; the cartridge, c_state bit7 is set after about 0.5 s; power cycles first if already powered, ignored during a task<br>
+        These models power off the cartridge after 90 s idle; warm, spit and print power it on automatically, and take about 0.5 s longer to start then
      </td>
 </tr>
 <tr> <td>0x01f0</td> <td>c_id</td>            <td>R</td>        <td>u32[4]</td> <td>--</td>
-     <td>Cartridge unique ID</td>
+     <td>Cartridge unique ID, 0 if no cartridge is detected</td>
 </tr>
 <tr> <td>0x023c</td> <td>dptz_rx</td>        <td>R</td>         <td>u32</td>    <td>0</td>
      <td>Transferred file length</td>
@@ -466,14 +476,14 @@ After printing completes, p_state returns to idle: "Print" -> "Idle"
 
 ## CDBUS GUI Tool
 
-Copy the files from the gui_configs folder to the configs folder of the [CDBUS GUI](https://github.com/dukelec/cdbus_gui).
+Copy the files from the gui_configs folder to the configs folder of the [CDBUS GUI](https://github.com/dukelec/cdbus_gui) (v4.5 or later).
 
 Enter the corresponding serial port, e.g., `ttyACM0`, `COM4`, or a substring that matches, such as `2E3C:5740`.
 Set the baud rate according to your setup (default: 20,000,000 bps).
 ([cdbridge](https://github.com/dukelec/cdbus_bridge) v1.2: set the S1.2 switch to ON for low-speed limit 2 Mbps;
  when connecting the printer directly via USB, the baud rate can be any value.)
 
-Set the target address to `00:00:10`, select `dprinter.json` as the target configuration, and the leftmost name can be set arbitrarily.
+Set the target address to `00:00:10`, select `dprinter-v5.0.1.json5` as the target configuration, and the leftmost name can be set arbitrarily.
 
 <img src="docs/img/gui0.avif" alt="Your browser may not support avif images!">
 
